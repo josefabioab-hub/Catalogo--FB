@@ -47,6 +47,12 @@ main{max-width:1100px;margin:18px auto;padding:0 12px 90px}
 .card:hover,.card:focus-within{transform:translateY(-4px);box-shadow:0 12px 24px rgba(11,77,145,.14)}
 .card img{width:100%;height:165px;object-fit:contain;background:#fafafa;border-radius:10px;cursor:zoom-in;transition:transform .3s ease}
 .card:hover img{transform:scale(1.04)}
+.fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:10px}
+.fotos::-webkit-scrollbar{display:none}
+.card .fotos img{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.pontos{display:flex;justify-content:center;gap:5px;margin-top:6px}
+.pontos span{width:6px;height:6px;border-radius:50%;background:#cbd5e1}
+.pontos span.ativo{background:#0b4d91}
 .name{font-weight:700;font-size:14px;margin:9px 3px 2px;line-height:1.25}
 .cat{font-size:12px;color:#777;margin:0 3px 3px}
 .empty{padding:40px;text-align:center;color:#777}
@@ -278,17 +284,27 @@ catsEl.innerHTML=categories.map(c=>`<button class="${c==='Todos'?'active':''}" o
 window.setCat=function(c){currentCat=c;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.textContent===c));render()};
 search.addEventListener('input',e=>{query=e.target.value.toLowerCase();render()});
 
+// Acende a bolinha da foto que está aparecendo
+window.marcarFoto=function(el){
+  const i=Math.round(el.scrollLeft/el.clientWidth);
+  const pontos=el.nextElementSibling;
+  if(pontos && pontos.classList.contains('pontos')) [...pontos.children].forEach((d,n)=>d.classList.toggle('ativo',n===i));
+};
+
 function render(){
   const arr=produtos.filter(p=>{
     const nome=(p.name||'').toLowerCase(), cat=p.cat||'';
     return (currentCat==='Todos'||cat===currentCat)&&(!query||nome.includes(query)||cat.toLowerCase().includes(query));
   });
   grid.innerHTML=arr.map(p=>{
-    const nome=p.name||'(sem nome)', cat=p.cat||'', src=p.src||'', desc=p.descricao||'';
+    const nome=p.name||'(sem nome)', cat=p.cat||'', fotos=getFotos(p), desc=p.descricao||'';
     const qtdNoCarrinho = carrinho[p.id] ? carrinho[p.id].qty : 0;
     return `
     <article class="card">
-      <img src="${src}" alt="${nome}" loading="lazy" onclick="openModal('${src.replace(/'/g,"\\'")}')">
+      <div class="fotos" onscroll="marcarFoto(this)">
+        ${(fotos.length?fotos:['']).map(f=>`<img src="${f}" alt="${nome}" loading="lazy" onclick="openModal('${f.replace(/'/g,"\\'")}')">`).join('')}
+      </div>
+      ${fotos.length>1 ? `<div class="pontos">${fotos.map((f,i)=>`<span class="${i===0?'ativo':''}"></span>`).join('')}</div>` : ''}
       <div class="name name-clicavel" onclick="abrirDetalhe('${p.id}')">${nome}</div>
       <div class="cat">${cat}</div>
       ${qtdNoCarrinho===0
